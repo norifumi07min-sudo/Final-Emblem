@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ファイナル　エンブレム</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #00ff00;
+            font-family: 'DotGothic16', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        #game-container {
+            position: relative;
+            border: 4px solid #444;
+            width: 1024px;
+            height: 768px;
+            overflow: hidden;
+            background-color: #222;
+        }
+
+        canvas {
+            display: block;
+            width: 1024px;
+            height: 768px;
+            image-rendering: pixelated;
+        }
+
+        #ui-panel {
+            width: 1024px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            background: #333;
+            padding: 15px;
+            border: 2px solid #555;
+            box-sizing: border-box;
+            gap: 15px;
+        }
+
+        #log {
+            width: 55%;
+            height: 160px;
+            background: #000;
+            border: 1px solid #00ff00;
+            padding: 10px;
+            font-size: 16px;
+            line-height: 1.5;
+            overflow-y: auto;
+            color: #ccc;
+            box-sizing: border-box;
+        }
+
+        #controls {
+            width: 20%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            background: #444;
+            color: #fff;
+            border: 2px solid #666;
+            padding: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 18px;
+        }
+
+        .status-text { font-size: 22px; margin-bottom: 5px; font-weight: bold; }
+        .turn-player { color: #5555ff; }
+        .turn-enemy { color: #ff5555; }
+        
+        #status-panel {
+            visibility: hidden;
+            width: 25%;
+            height: 160px;
+            background-color: #222;
+            border: 2px solid #555;
+            padding: 10px;
+            color: #ffffff;
+            box-sizing: border-box;
+        }
+
+        #chapter-intro-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000;
+            color: #fff;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 50;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+        #chapter-intro-overlay h2 { font-size: 40px; margin-bottom: 20px; color: #ffcc00; letter-spacing: 2px; }
+        #chapter-intro-overlay p { font-size: 22px; line-height: 1.8; white-space: pre-wrap; padding: 0 40px; }
+
+        #dialogue-screen {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 100;
+            flex-direction: column;
+            justify-content: flex-end;
+            pointer-events: none;
+        }
+
+        #portraits-container {
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-end;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0; left: 0;
+            padding: 0 40px;
+            box-sizing: border-box;
+            pointer-events: none;
+            z-index: 101;
+        }
+
+        #portraits-container img {
+            height: 500px;
+            object-fit: contain;
+            margin-right: -20px;
+            transition: filter 0.3s ease;
+        }
+
+        .active-speaker { filter: brightness(1); z-index: 10; position: relative; }
+        .inactive-speaker { filter: brightness(0.4); z-index: 5; position: relative; }
+
+        #message-box {
+            position: relative;
+            width: 984px;
+            height: 180px;
+            margin: 0 auto 20px auto;
+            background-color: rgba(0, 0, 0, 0.85);
+            border: 3px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            box-sizing: border-box;
+            color: #fff;
+            z-index: 102;
+            cursor: pointer;
+            pointer-events: auto;
+            box-shadow: 0px -5px 15px rgba(0,0,0,0.5);
+        }
+
+        #message-speaker { margin: 0 0 10px 0; font-size: 28px; color: #ffcc00; text-shadow: 2px 2px 2px #000; }
+        #message-text { margin: 0; font-size: 24px; line-height: 1.6; text-shadow: 1px 1px 2px #000; }
+        #message-next {
+            position: absolute; bottom: 15px; right: 20px; font-size: 16px; color: #aaa;
+            animation: blink 1.5s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        #bgm-btn {
+            position: absolute; top: 15px; right: 15px; z-index: 999;
+            font-size: 16px; padding: 10px 15px; background: #333; color: #fff;
+            border: 2px solid #aaa; cursor: pointer; border-radius: 4px;
+        }
+        #bgm-btn:hover { background: #555; }
+
+        .screen {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000;
+            z-index: 200;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            box-sizing: border-box;
+        }
+
+        #title-screen {
+            background-image: url('images/title.jpg');
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+        }
+
+        .prologue-text {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #555;
+            font-size: 16px;
+            line-height: 1.6;
+            text-align: center;
+            margin-top: auto; 
+            margin-bottom: 20px;
+            color: #ddd;
+            text-shadow: 1px 1px 2px #000;
+            width: 80%;
+            max-width: 800px;
+        }
+
+        .blink-text {
+            animation: blink 1.5s infinite;
+            font-size: 24px;
+            margin-bottom: 50px;
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid #fff;
+        }
+
+        .menu-buttons { display: flex; flex-direction: column; gap: 20px; width: 400px; }
+        .menu-buttons button {
+            font-size: 24px; padding: 15px; background: rgba(40, 40, 40, 0.9); border: 2px solid #aaa;
+        }
+        .menu-buttons button:hover { background: rgba(80, 80, 80, 0.9); border-color: #fff; }
+
+        .info-screen { background-color: #1a1a1a; padding: 20px; justify-content: flex-start; }
+        .info-screen h2 {
+            color: #ffcc00; border-bottom: 2px solid #ffcc00; padding-bottom: 10px;
+            width: 90%; text-align: center; margin-bottom: 20px; margin-top: 20px; font-size: 32px;
+        }
+
+        .info-content {
+            width: 90%; height: 520px; overflow-y: auto; display: flex; flex-direction: column;
+            gap: 15px; background: #111; padding: 20px; border: 2px solid #555;
+            margin-bottom: 20px; box-sizing: border-box;
+        }
+        .info-screen > button { font-size: 20px; padding: 10px 40px; }
+
+        .profile-card {
+            display: flex; background: #2a2a2a; padding: 15px; border: 1px solid #555;
+            border-radius: 5px; align-items: center;
+        }
+        .profile-card img {
+            width: 100px; height: 150px; object-fit: contain; background: #000;
+            margin-right: 20px; border: 2px solid #777;
+        }
+        .profile-info h4 { margin: 0 0 10px 0; color: #00ffff; font-size: 24px; }
+        .profile-info p { margin: 0; font-size: 18px; line-height: 1.5; color: #ddd; }
+
+        .system-card { background: #2a2a2a; padding: 20px; border: 1px solid #555; border-radius: 5px; }
+        .system-card h3 { color: #ffcc00; margin-top: 0; font-size: 24px; border-bottom: 1px dotted #888; padding-bottom: 5px;}
+        .system-card p { font-size: 20px; line-height: 1.6; }
+        .system-card ul { font-size: 20px; line-height: 1.6; margin-bottom: 0;}
+    </style>
+</head>
+<body>
+
+    <button id="bgm-btn" onclick="toggleBGM()">BGM: ON</button>
+
+    <h1 id="header-title">ファイナル　エンブレム</h1>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="512" height="384"></canvas>
+
+        <div id="chapter-intro-overlay">
+            <h2 id="chapter-title-text"></h2>
+            <p id="chapter-intro-text"></p>
+        </div>
+
+        <div id="try-again-container" style="display: none; position: absolute; bottom: 80px; width: 100%; text-align: center; z-index: 300;">
+            <button onclick="returnToTitle()" style="font-size: 28px; padding: 15px 50px; background: rgba(0,0,0,0.8); border: 3px solid #ffcc00; color: #ffcc00; border-radius: 8px; cursor: pointer; text-shadow: 2px 2px 0px #000; box-shadow: 0 0 15px rgba(255,204,0,0.5);">Try Again</button>
+        </div>
+
+        <div id="dialogue-screen">
+            <div id="portraits-container"></div>
+            <div id="message-box" onclick="advanceDialogue()">
+                <h3 id="message-speaker"></h3>
+                <p id="message-text"></p>
+                <span id="message-next">▼ クリックして次へ</span>
+            </div>
+        </div>
+
+        <div id="title-screen" class="screen">
+            <div class="prologue-text">
+                聖王国グランデは、突如として強大な軍事国家ゼテス帝国の侵攻を受けた。<br>
+                王都は炎に包まれ、国王は凶刃に倒れた。<br>
+                <br>
+                若き王子レオンは、数名の忠臣と共に辺境へと逃れた。<br>
+                祖国を取り戻すため、彼らの長く険しい戦いが今、始まる……。
+            </div>
+            <p class="blink-text">CLICK TO START</p>
+        </div>
+
+        <div id="main-menu-screen" class="screen">
+            <h2 style="font-size: 36px; color: #ffcc00; margin-bottom: 40px;">MAIN MENU</h2>
+            <div class="menu-buttons">
+                <button onclick="startNewGame()">NEW GAME</button>
+                <button onclick="loadGame()">LOAD</button>
+                <button onclick="showScreen('ally-list-screen')">味方キャラ一覧</button>
+                <button onclick="showScreen('enemy-list-screen')">敵キャラ一覧</button>
+                <button onclick="showScreen('system-info-screen')">三竦み／地形効果／特効</button>
+                <button onclick="showScreen('class-change-info-screen')">クラスチェンジについて</button>
+            </div>
+        </div>
+
+        <div id="ally-list-screen" class="screen info-screen">
+            <h2>味方キャラ一覧</h2>
+            <div class="info-content" id="ally-list-content"></div>
+            <button onclick="showScreen('main-menu-screen')">戻る</button>
+        </div>
+
+        <div id="enemy-list-screen" class="screen info-screen">
+            <h2>敵キャラ一覧</h2>
+            <div class="info-content" id="enemy-list-content"></div>
+            <button onclick="showScreen('main-menu-screen')">戻る</button>
+        </div>
+
+        <div id="system-info-screen" class="screen info-screen">
+            <h2>三竦み／地形効果／特効</h2>
+            <div class="info-content">
+                <div class="system-card">
+                    <h3>武器の三竦み（相性）</h3>
+                    <p>武器には相性があり、有利な武器で攻撃すると<strong>「攻撃力+1、命中率+15%」</strong>のボーナスを得ます。逆に不利な場合は<strong>「攻撃力-1、命中率-15%」</strong>のペナルティを受けます。</p>
+                    <ul>
+                        <li><strong>剣</strong> は <strong>斧</strong> に強い</li>
+                        <li><strong>斧</strong> は <strong>槍</strong> に強い</li>
+                        <li><strong>槍</strong> は <strong>剣</strong> に強い</li>
+                    </ul>
+                </div>
+                <div class="system-card">
+                    <h3>地形効果</h3>
+                    <p>ユニットが待機している地形によって、防御力や回避率にボーナスが入ります。</p>
+                    <ul>
+                        <li><strong>平地:</strong> 移動コスト1。ボーナスなし。</li>
+                        <li><strong>森:</strong> 移動コスト2。<strong>防御+1、回避+20%</strong></li>
+                        <li><strong>山:</strong> 飛行ユニット等以外は侵入不可。</li>
+                        <li><strong>砦:</strong> 移動コスト1。<strong>防御+3、回避+40%、ターン開始時にHP20%回復</strong>。</li>
+                        <li><strong>壁:</strong> 進入不可。遠距離攻撃の射線を遮ります。</li>
+                    </ul>
+                    <p style="color:#ffcc00; font-size:18px; margin-top:10px;">
+                        ※飛行ユニット（ペガサス/ファルコン）は全地形の移動コストが1になり、山にも侵入できますが、城壁には進入できません。<br>
+                        ※魔法攻撃は、防御側の地形効果（防御・回避ボーナス）を無視します。<br>
+                        ※弓の上級職（スナイパー）は、攻撃射程が最大3マスに延長されます。<br>
+                        ※遠距離攻撃（弓・魔法）は、壁越しに攻撃することはできません（射線が遮られます）。
+                    </p>
+                </div>
+                <div class="system-card">
+                    <h3>特効（弱点）</h3>
+                    <p>特定の武器で弱点を突くと、<strong>ダメージが3倍</strong>になります。</p>
+                    <ul>
+                        <li><strong>弓</strong> は <strong>飛行ユニット（ペガサスナイト・ファルコンナイト）</strong> に特効。</li>
+                    </ul>
+                </div>
+            </div>
+            <button onclick="showScreen('main-menu-screen')">戻る</button>
+        </div>
+
+        <div id="class-change-info-screen" class="screen info-screen">
+            <h2>クラスチェンジについて</h2>
+            <div class="info-content">
+                <div class="system-card">
+                    <h3>クラスチェンジの条件</h3>
+                    <p>キャラクターのレベルが <strong>10</strong> 以上になると、マップ上で対象キャラクターを選択した際に画面右下の操作パネルに「クラスチェンジ」ボタンが表示されます。<br>
+                    ボタンを押すと、ステータスが大幅に上昇し、レベルが1に戻ります。強力な上級職になって戦局を有利に進めましょう。</p>
+                </div>
+                <div class="system-card">
+                    <h3>クラスチェンジのルート（進化先）</h3>
+                    <ul>
+                        <li><strong>ロード</strong> ⇒ <strong>パラディン</strong></li>
+                        <li><strong>傭兵</strong> ⇒ <strong>勇者</strong></li>
+                        <li><strong>戦士</strong> ⇒ <strong>ウォーリア</strong></li>
+                        <li><strong>プリンセス</strong> ⇒ <strong>クイーン</strong>（魔法が使用可能に！）</li>
+                        <li><strong>ペガサスナイト</strong> ⇒ <strong>ファルコンナイト</strong>（弓が使用可能に！）</li>
+                        <li><strong>アーチャー</strong> ⇒ <strong>スナイパー</strong></li>
+                        <li><strong>魔道士</strong> ⇒ <strong>賢者</strong></li>
+                    </ul>
+                </div>
+            </div>
+            <button onclick="showScreen('main-menu-screen')">戻る</button>
+        </div>
+    </div>
+
+    <div id="ui-panel">
+        <div id="log">--- ゲームスタート ---<br></div>
+        
+        <div id="status-panel">
+            <div style="display: flex; gap: 10px; align-items: flex-start;">
+                <img id="status-portrait" src="" alt="" style="width: 60px; height: 90px; object-fit: contain; background: #000; border: 1px solid #777;">
+                <div style="flex: 1;">
+                    <h3 id="unit-name" style="margin: 0 0 5px 0; font-size: 18px; color: #ffcc00; border-bottom: 1px solid #555;">Name</h3>
+                    <p id="unit-job" style="margin: 2px 0; font-size: 14px;">Job</p>
+                    <p id="unit-level" style="margin: 2px 0; font-size: 14px;">Lv: 1</p>
+                    <p id="unit-hp" style="margin: 2px 0; font-size: 14px; color: #0f0;">HP: 20 / 20</p>
+                </div>
+            </div>
+            <div style="border-top: 1px dotted #666; margin-top: 8px; padding-top: 8px; display: flex; justify-content: space-between;">
+                <p id="unit-atk" style="margin: 0; font-size: 14px;">力:0 技:0</p>
+                <p id="unit-spd" style="margin: 0; font-size: 14px;">速:0 守:0</p>
+            </div>
+        </div>
+
+        <div id="controls">
+            <div id="turn-display" class="status-text turn-player">PLAYER TURN - Turn 1</div>
+            <button onclick="endTurn()">ターン終了</button>
+            <button onclick="saveGame()" style="background: #2b4162; border-color: #5555ff;">セーブ</button>
+            <button id="promote-btn" onclick="handlePromote()" style="display:none; background: #b28822; border-color: #ffcc00;">クラスチェンジ</button>
+        </div>
+    </div>
+
+    <script>
+        // --- BGM管理 ---
+        let bgmEnabled = true;
+        let currentBgm = 'none';
+        const audioOP = new Audio('images/OP_BGM.mp3');
+        audioOP.loop = true;
+        const audioMap = new Audio('images/FE_BGM.mp3');
+        audioMap.loop = true;
+
+        function playBGM(bgmType) {
+            currentBgm = bgmType;
+            if (!bgmEnabled) return;
+            
+            audioOP.pause();
+            audioMap.pause();
+            
+            try {
+                if (bgmType === 'op') {
+                    audioOP.play().catch(e => console.log("BGM play prevented", e));
+                } else if (bgmType === 'map') {
+                    audioMap.play().catch(e => console.log("BGM play prevented", e));
+                }
+            } catch (e) {}
+        }
+
+        function toggleBGM() {
+            bgmEnabled = !bgmEnabled;
+            const btn = document.getElementById('bgm-btn');
+            if (bgmEnabled) {
+                btn.innerText = "BGM: ON";
+                playBGM(currentBgm);
+            } else {
+                btn.innerText = "BGM: OFF";
+                audioOP.pause();
+                audioMap.pause();
+            }
+        }
+
+        document.body.addEventListener('click', () => {
+            if (bgmEnabled && currentBgm !== 'none') {
+                if (currentBgm === 'op' && audioOP.paused) audioOP.play().catch(e=>{});
+                if (currentBgm === 'map' && audioMap.paused) audioMap.play().catch(e=>{});
+            }
+        }, { once: true });
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const logElement = document.getElementById('log');
+        const turnDisplay = document.getElementById('turn-display');
+
+        const TILE_SIZE = 32; const COLS = 16; const ROWS = 12;
+
+        const TERRAIN = {
+            PLAIN: { name: "平地", cost: 1, avoid: 0, def: 0, color: "#2d5a27", passable: true, blocksMovement: false, blocksFlight: false, blocksLineOfSight: false },
+            FOREST: { name: "森", cost: 2, avoid: 20, def: 1, color: "#1b3a1a", passable: true, blocksMovement: false, blocksFlight: false, blocksLineOfSight: false },
+            MOUNTAIN: { name: "山", cost: 3, avoid: 30, def: 2, color: "#4b3d2a", passable: false, blocksMovement: true, blocksFlight: false, blocksLineOfSight: false },
+            FORT: { name: "砦", cost: 1, avoid: 40, def: 3, color: "#777777", passable: true, blocksMovement: false, blocksFlight: false, blocksLineOfSight: false },
+            WALL: { name: "壁", cost: 1, avoid: 0, def: 0, color: "#555555", passable: false, blocksMovement: true, blocksFlight: true, blocksLineOfSight: true }
+        };
+
+        const imageFiles = { 
+            "平地": "images/平地.png", "森": "images/森.png", "山": "images/山.png", "砦": "images/砦.png", "壁": "images/壁.png",
+            "剣": "images/剣.png", "斧": "images/斧.png", "槍": "images/槍.png",
+            "剣2": "images/剣2.png", "斧2": "images/斧2.png", "槍2": "images/槍2.png",
+            "弓": "images/弓.png", "魔法": "images/魔法.png",
+            "弓2": "images/弓2.png", "魔法2": "images/魔法2.png",
+            "bg_gameover": "images/gameover_bg.jpg",
+            "bg_clear_perfect": "images/clear_perfect_bg.jpg",
+            "bg_clear_normal": "images/clear_normal_bg.jpg"
+        };
+        const loadedImgAssets = {};
+        let loadedImagesCount = 0; const totalImagesCount = Object.keys(imageFiles).length;
+
+        function preloadImages(callback) {
+            for (const key in imageFiles) {
+                const img = new Image();
+                img.onload = () => { loadedImagesCount++; if (loadedImagesCount === totalImagesCount) callback(); };
+                img.onerror = () => { loadedImagesCount++; if (loadedImagesCount === totalImagesCount) callback(); };
+                img.src = imageFiles[key];
+                loadedImgAssets[key] = img;
+            }
+        }
+
+        function parseMap(mapStrs) {
+            const map = []; const charToType = { 'P': TERRAIN.PLAIN, 'F': TERRAIN.FOREST, 'M': TERRAIN.MOUNTAIN, 'T': TERRAIN.FORT, 'W': TERRAIN.WALL };
+            for (let y = 0; y < ROWS; y++) {
+                map[y] = [];
+                for (let x = 0; x < COLS; x++) map[y][x] = charToType[mapStrs[y][x]] || TERRAIN.PLAIN;
+            }
+            return map;
+        }
+
+        const MAP_PLAINS = [
+            "PPPPPPPPPPPPPPPP", "PPFFFFPPPPPPPPPP", "PPPFPPPPPPPPPPPP", "PPPPPPPPPPPMMPPP",
+            "PPPPPPPPPPMMMMPP", "PPPPPPPPPPPMMMPP", "PPPPPPPPPPPPPPPP", "PPPPPPPPPPPPFPPP",
+            "PPPTTPPPPPPPFFPP", "PPPTTPPPPPPPFPPP", "PPPPPPPPPPPPPPPP", "PPPPPPPPPPPPPPPP"
+        ];
+        const MAP_MOUNTAINS = [
+            "MMMMMMMMPPPPPPPP", "MMMMMMMPPPPPPPPP", "MMMMMFPPPPPPPPPP", "MFFFFFPPPPPPPPPP",
+            "MFFPFFPPPPPPPPPP", "MFFPFFPPPPPPFPPP", "MFPPPFPPPPPPFFPP", "MFPPPFPPPPPTTFPP",
+            "MFPPPFPPPPPTTFPP", "MFPPPFPPPPPPFPPP", "PPPPPPPPPPPPPPPP", "PPPPPPPPPPPPPPPP"
+        ];
+        const MAP_CASTLE = [
+            "WWWWWWWWWWWWWWWW", "WWWWWWTWWTWWWWWW", "WWWWWPPPPPWWWWWW", "WWFWPPPPPPPFWWWW",
+            "WFFFPPPPPPPPFFWW", "WFFPPPPPPPPPPFPW", "WPPPPPPPPPPPPPPW", "WPPPPPPPPPPPPPPW",
+            "WPPPPPFPPFPPPPPW", "WWPPPFFFFFFPPPWW", "WWPPPPPPPPPPPPWW", "WWWWWWWWWWWWWWWW"
+        ];
+        const MAP_FOREST = [
+            "FFFFFFFFFFFFFFFF", "FFFPPPPFFFFFFFFF", "FFPPPPPFFFFFFFFF", "FFPPPPPPFFFFFFFF",
+            "FFPPPPPPFFFFFFFF", "FFFFPPPPPPPPFFFF", "FFFFFFPPPPPPFFFF", "FFFFFFPPPPPPFFFF",
+            "FFFFFFFFFPPPFFFF", "FFFFFFFFFPPPFFFF", "FFFFFFFFFFPFFFFF", "FFFFFFFFFFFFFFFF"
+        ];
+        const MAP_FORTRESS = [
+            "WWWWWWWWWWWWWWWW", "WTPPPPPPPPPPPPTW", "WPPPPPPPPPPPPPPW", "WPPPWWWWWWWWWWWW",
+            "WPPPWTPPPPPPPPTW", "WPPPWPPPPPPPPPPW", "WPPPWPPPPPPPPPPW", "WPPPWPPPPPPPPPPW",
+            "WPPPWWWWWWWPPWWW", "WPPPPPPPPPPPPPPW", "WTPPPPPPPPPPPPTW", "WWWWWWWWWWWWWWWW"
+        ];
+
+        const growths = { hp: 70, atk: 50, skl: 50, spd: 50, def: 30 };
+
+        const WEAPON_INFO = {
+            'Sword': { range: [1, 1], type: 'melee' },
+            'Axe':   { range: [1, 1], type: 'melee' },
+            'Lance': { range: [1, 1], type: 'melee' },
+            'Bow':   { range: [2, 2], type: 'ranged', effectiveAgainst: ['ペガサスナイト', 'ファルコンナイト'] },
+            'Magic': { range: [1, 2], type: 'magic' }
+        };
+
+        function getWeaponRange(unit) {
+            const wInfo = WEAPON_INFO[unit.weapon];
+            let minR = wInfo.range[0];
+            let maxR = wInfo.range[1];
+            
+            // 弓の上級職は最大射程を+1する（2〜3マス）
+            if (unit.weapon === 'Bow' && unit.jobClass === 'スナイパー') {
+                maxR += 1; 
+            }
+            return [minR, maxR];
+        }
+
+        const classTreeData = {
+            'ロード': { next: 'パラディン', bonus: { hp: 5, atk: 2, skl: 1, spd: 1, def: 3, move: 1 } },
+            '傭兵': { next: '勇者', bonus: { hp: 4, atk: 3, skl: 3, spd: 2, def: 1, move: 1 } },
+            '戦士': { next: 'ウォーリア', bonus: { hp: 6, atk: 4, skl: 1, spd: 1, def: 2, move: 0 } },
+            'プリンセス': { next: 'クイーン', bonus: { hp: 3, atk: 1, skl: 2, spd: 3, def: 1, move: 1 }, newWeapon: 'Magic' },
+            'ペガサスナイト': { next: 'ファルコンナイト', bonus: { hp: 4, atk: 2, skl: 3, spd: 4, def: 1, move: 1 }, newWeapon: 'Bow' },
+            'アーチャー': { next: 'スナイパー', bonus: { hp: 4, atk: 2, skl: 3, spd: 2, def: 1, move: 1 } },
+            '魔道士': { next: '賢者', bonus: { hp: 3, atk: 3, skl: 2, spd: 2, def: 1, move: 1 } }
+        };
+
+        const playerChars = {
+            leon: { id: 'leon', name: "レオン", weapon: 'Sword', job: 'ロード', stats: { hp: 22, atk: 8, skl: 8, spd: 9, def: 5, move: 5 }, initLevel: 1 },
+            galahad: { id: 'galahad', name: "ギャラハド", weapon: 'Lance', job: 'パラディン', stats: { hp: 30, atk: 12, skl: 10, spd: 10, def: 9, move: 7 }, initLevel: 1 },
+            alan: { id: 'alan', name: "アラン", weapon: 'Sword', job: '傭兵', stats: { hp: 20, atk: 7, skl: 9, spd: 10, def: 4, move: 5 }, initLevel: 3 },
+            balba: { id: 'balba', name: "バルバ", weapon: 'Axe', job: '戦士', stats: { hp: 26, atk: 11, skl: 5, spd: 6, def: 3, move: 5 }, initLevel: 3 },
+            elena: { id: 'elena', name: "エレナ", weapon: 'Sword', job: 'プリンセス', stats: { hp: 18, atk: 5, skl: 10, spd: 12, def: 2, move: 5 }, initLevel: 5 },
+            seria: { id: 'seria', name: "セリア", weapon: 'Lance', job: 'ペガサスナイト', stats: { hp: 20, atk: 6, skl: 8, spd: 14, def: 3, move: 7 }, initLevel: 5 },
+            robin: { id: 'robin', name: "ロビン", weapon: 'Bow', job: 'アーチャー', stats: { hp: 18, atk: 7, skl: 8, spd: 8, def: 3, move: 5 }, initLevel: 2 },
+            elara: { id: 'elara', name: "エララ", weapon: 'Magic', job: '魔道士', stats: { hp: 16, atk: 8, skl: 7, spd: 9, def: 2, move: 5 }, initLevel: 3 }
+        };
+
+        // 味方が最大8人になるため、出撃枠を全て8枠以上に拡張
+        const startsA = [{x:3,y:1}, {x:4,y:1}, {x:3,y:2}, {x:4,y:2}, {x:3,y:3}, {x:4,y:3}, {x:2,y:1}, {x:2,y:2}];
+        const baseStarts = [{x:2,y:2}, {x:3,y:2}, {x:2,y:3}, {x:3,y:3}, {x:4,y:2}, {x:2,y:4}, {x:4,y:3}, {x:3,y:4}];
+        const baseStartsB = [{x:8,y:10}, {x:9,y:10}, {x:7,y:10}, {x:8,y:11}, {x:9,y:11}, {x:7,y:11}, {x:10,y:10}, {x:10,y:11}];
+        const startsD = [{x:1,y:9}, {x:2,y:9}, {x:3,y:9}, {x:1,y:10}, {x:2,y:10}, {x:3,y:10}, {x:4,y:9}, {x:4,y:10}];
+
+        const ENEMY_CLASSES = [
+            { job: 'ソルジャー', weapon: 'Lance', base: { hp: 20, atk: 6, skl: 5, spd: 4, def: 3, move: 4 }, growth: { hp: 1.2, atk: 0.6, skl: 0.5, spd: 0.5, def: 0.4 } },
+            { job: '傭兵', weapon: 'Sword', base: { hp: 18, atk: 5, skl: 7, spd: 6, def: 2, move: 5 }, growth: { hp: 1.0, atk: 0.5, skl: 0.7, spd: 0.7, def: 0.3 } },
+            { job: '戦士', weapon: 'Axe', base: { hp: 24, atk: 8, skl: 3, spd: 4, def: 2, move: 5 }, growth: { hp: 1.5, atk: 0.8, skl: 0.3, spd: 0.4, def: 0.2 } },
+            { job: 'アーマー', weapon: 'Lance', base: { hp: 22, atk: 7, skl: 4, spd: 2, def: 6, move: 4 }, growth: { hp: 1.3, atk: 0.6, skl: 0.4, spd: 0.2, def: 0.8 } },
+            { job: 'アーチャー', weapon: 'Bow', base: { hp: 18, atk: 6, skl: 7, spd: 6, def: 3, move: 5 }, growth: { hp: 1.1, atk: 0.5, skl: 0.6, spd: 0.6, def: 0.3 } },
+            { job: '魔道士', weapon: 'Magic', base: { hp: 16, atk: 7, skl: 6, spd: 5, def: 2, move: 5 }, growth: { hp: 0.9, atk: 0.7, skl: 0.5, spd: 0.5, def: 0.2 } }
+        ];
+
+        const SPECIAL_CLASSES = {
+            '山賊': { job: '山賊', weapon: 'Axe', base: { hp: 26, atk: 9, skl: 3, spd: 5, def: 2, move: 5 }, growth: { hp: 1.6, atk: 0.9, skl: 0.3, spd: 0.4, def: 0.2 } },
+            '重歩兵': { job: '重歩兵', weapon: 'Sword', base: { hp: 24, atk: 7, skl: 5, spd: 3, def: 6, move: 4 }, growth: { hp: 1.4, atk: 0.6, skl: 0.5, spd: 0.3, def: 0.7 } },
+            'ペガサスナイト': { job: 'ペガサスナイト', weapon: 'Lance', base: { hp: 18, atk: 6, skl: 7, spd: 9, def: 3, move: 7 }, growth: { hp: 1.0, atk: 0.5, skl: 0.6, spd: 0.8, def: 0.3 } }
+        };
+
+        const allyProfiles = [
+            { name: "レオン", job: "ロード", desc: "グランデ王国の若き王子。正義感が強く、祖国奪還のため立ち上がる。", img: "images/leon.png" },
+            { name: "ギャラハド", job: "パラディン", desc: "レオンに仕える老騎士。歴戦の勇士であり、王子の良き指南役。", img: "images/galahad.png" },
+            { name: "アラン", job: "傭兵", desc: "腕利きの傭兵。金で動くが、一度引き受けた仕事は最後までやり通す。", img: "images/alan.png" },
+            { name: "バルバ", job: "戦士", desc: "力自慢の戦士。豪快な性格で、細かいことは気にしない。", img: "images/balba.png" },
+            { name: "エレナ", job: "プリンセス", desc: "反乱軍を率いる王女。心優しくも芯の強い女性。", img: "images/elena.png" },
+            { name: "セリア", job: "ペガサスナイト", desc: "エレナに仕える天馬騎士。真面目で忠誠心に厚い。", img: "images/seria.png" },
+            { name: "ロビン", job: "アーチャー", desc: "少し皮肉屋だが腕の立つ、谷に住む狩人の青年。", img: "images/robin.png" },
+            { name: "エララ", job: "魔道士", desc: "港町に隠れ住んでいた、古代魔法を研究する理知的な女性。", img: "images/elara.png" }
+        ];
+
+        const enemyProfiles = [
+            { name: "帝国兵長", job: "ソルジャー", desc: "ゼテス帝国の一般兵を束ねる小隊長。", img: "images/emp_soldier.png" },
+            { name: "山賊頭", job: "戦士", desc: "辺境を荒らしまわる山賊たちの頭領。", img: "images/bandit.png" },
+            { name: "追手隊長", job: "傭兵", desc: "帝国から差し向けられた追討部隊の隊長。", img: "images/chaser.png" },
+            { name: "包囲隊長", job: "アーマー", desc: "港町を包囲した帝国軍の指揮官。", img: "images/commander.png" },
+            { name: "看守長", job: "アーマー", desc: "捕虜収容所を管理する冷酷な男。", img: "images/warden.png" },
+            { name: "将軍ザガード", job: "アーマー", desc: "王都を占拠する帝国将軍の一人。", img: "images/zagard.png" },
+            { name: "アルベルト", job: "傭兵", desc: "レオンのかつての親友。祖国のため帝国側に寝返った。", img: "images/albert.png" },
+            { name: "黒騎士オズワルド", job: "ソルジャー", desc: "帝国最強の騎士。騎士道を重んじ、正々堂々と戦う。", img: "images/oswald.png" },
+            { name: "司祭マレク", job: "魔道士", desc: "暗躍する邪教の司祭。強力な闇の力を持つ。", img: "images/marek.png" },
+            { name: "皇帝ヴィクトル", job: "アーマー", desc: "ゼテス帝国を統べる冷酷無比な皇帝。", img: "images/victor.png" }
+        ];
+
+        function calculateEnemyStats(jobData, level, isBoss = false) {
+            const multiplier = isBoss ? 1.5 : 1.0;
+            return {
+                hp: Math.floor((jobData.base.hp + (level - 1) * jobData.growth.hp) * multiplier),
+                atk: Math.floor((jobData.base.atk + (level - 1) * jobData.growth.atk) * multiplier),
+                skl: Math.floor((jobData.base.skl + (level - 1) * jobData.growth.skl) * multiplier),
+                spd: Math.floor((jobData.base.spd + (level - 1) * jobData.growth.spd) * multiplier),
+                def: Math.floor((jobData.base.def + (level - 1) * jobData.growth.def) * multiplier),
+                move: jobData.base.move
+            };
+        }
+
+        const gameChapters = [
+            {
+                title: "第1章 落日の騎士", mapStrs: MAP_PLAINS, playerStarts: [{x:1,y:1}, {x:2,y:1}],
+                introText: "帝国軍の奇襲により王都が炎上。\n若き王子「レオン」は、老騎士「ギャラハド」と共に辛くも城を脱出する。",
+                introDialogues: [
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "炎が…城が燃えている！父上…！" },
+                    { speakerId: "galahad", speakerName: "ギャラハド", portraitUrl: "images/galahad.png", text: "レオン殿下、ここはひとまず退きましょう！私が血路を開きます！" }
+                ],
+                bossDialogue: [
+                    { speakerId: "emp_soldier", speakerName: "帝国兵長", portraitUrl: "images/emp_soldier.png", text: "逃げた王子だ！生け捕りにしろ！" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "くっ、突破するしかない！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "必ず王都を取り戻してみせる…！" }
+                ],
+                events: [], enemyCount: 4, enemyBaseLevel: 1,
+                bossData: { name: "帝国兵長", x: 13, y: 10, job: 'ソルジャー', weapon: 'Lance' }
+            },
+            {
+                title: "第2章 盗賊の谷", mapStrs: MAP_MOUNTAINS, playerStarts: baseStarts,
+                introText: "隣国へ向かう道中、山賊に襲われている村に差し掛かる。\nここで傭兵「アラン」や戦士「バルバ」が仲間になる。",
+                joinUnits: [playerChars.alan, playerChars.balba],
+                introDialogues: [
+                    { speakerId: "alan", speakerName: "アラン", portraitUrl: "images/alan.png", text: "おいバルバ、あそこで山賊どもが暴れてるぜ。" },
+                    { speakerId: "balba", speakerName: "バルバ", portraitUrl: "images/balba.png", text: "へへっ、腕鳴らしにはちょうどいいな。助太刀してやるか！" },
+                    { speakerId: "galahad", speakerName: "ギャラハド", portraitUrl: "images/galahad.png", text: "殿下、あの者たちは味方のようです。共に村を救いましょう。" }
+                ],
+                bossDialogue: [
+                    { speakerId: "bandit", speakerName: "山賊頭", portraitUrl: "images/bandit.png", text: "ぎゃはは！身ぐるみ置いていきな！" },
+                    { speakerId: "balba", speakerName: "バルバ", portraitUrl: "images/balba.png", text: "そのセリフ、そっくり返してやるぜ！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "alan", speakerName: "アラン", portraitUrl: "images/alan.png", text: "あんたらか、一緒に戦ってくれたのは。俺たちは傭兵だ、雇ってくれないか？" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "助かった。共に祖国奪還のために戦ってくれ。" }
+                ],
+                events: [], enemyCount: 5, enemyBaseLevel: 2,
+                bossData: { name: "山賊頭", x: 13, y: 7, job: '戦士', weapon: 'Axe' }
+            },
+            {
+                title: "第3章 獅子の紋章", mapStrs: MAP_PLAINS, playerStarts: startsA,
+                introText: "同盟国の草原地帯に到着。\n途中で出会った狩人の「ロビン」が仲間に加わり、帝国の追手を撃退して「獅子の紋章」を掲げる。",
+                joinUnits: [playerChars.robin],
+                introDialogues: [
+                    { speakerId: "galahad", speakerName: "ギャラハド", portraitUrl: "images/galahad.png", text: "殿下、帝国の追手が迫っているようです。" },
+                    { speakerId: "robin", speakerName: "ロビン", portraitUrl: "images/robin.png", text: "あんたたち、帝国と戦う反乱軍なんだろ？俺の弓も貸してやるよ。" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "助かる！ここで奴らを迎え撃ち、我らの健在を示す！" }
+                ],
+                bossDialogue: [
+                    { speakerId: "chaser", speakerName: "追手隊長", portraitUrl: "images/chaser.png", text: "見つけたぞ、亡国グランデの王子！首を頂戴する！" },
+                    { speakerId: "alan", speakerName: "アラン", portraitUrl: "images/alan.png", text: "そう簡単にはいかねぇよ！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "皆、獅子の紋章を掲げよ！我らの反撃はここから始まる！" }
+                ],
+                events: [], enemyCount: 5, enemyBaseLevel: 3,
+                bossData: { name: "追手隊長", x: 14, y: 10, job: '傭兵', weapon: 'Sword' }
+            },
+            {
+                title: "第4章 港町ワーレンの攻防", mapStrs: MAP_FORTRESS, playerStarts: baseStarts,
+                introText: "海路で王都へ迫るため港町へ。\nしかし罠に嵌められ、四方を敵に囲まれた状態での絶体絶命の防衛戦となる。\n町に隠れ住んでいた魔道士「エララ」が助太刀に入る。",
+                introDialogues: [
+                    { speakerId: "balba", speakerName: "バルバ", portraitUrl: "images/balba.png", text: "おいおい、完全に囲まれちまってるじゃねぇか！" },
+                    { speakerId: "galahad", speakerName: "ギャラハド", portraitUrl: "images/galahad.png", text: "これは罠でしたか…一箇所を突破し、包囲網を崩すのです！" }
+                ],
+                bossDialogue: [
+                    { speakerId: "commander", speakerName: "包囲隊長", portraitUrl: "images/commander.png", text: "袋のネズミめ。一匹残らず海へ沈めてやれ！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "なんとか包囲を突破できたな。船を出そう！" }
+                ],
+                events: [
+                    {
+                        turn: 2,
+                        triggered: false,
+                        dialogues: [
+                            { speakerId: "elara", speakerName: "エララ", portraitUrl: "images/elara.png", text: "帝国の横暴、これ以上は見過ごせません。私の魔法を使ってください！" },
+                            { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "助かる！共にこの包囲を突破しよう！" }
+                        ],
+                        reinforcements: [
+                            { team: 'player', x: 2, y: 5, unitData: playerChars.elara }
+                        ]
+                    }
+                ], enemyCount: 6, enemyBaseLevel: 4,
+                bossData: { name: "包囲隊長", x: 14, y: 2, job: 'アーマー', weapon: 'Lance' }
+            },
+            {
+                title: "第5章 囚われの王女", mapStrs: MAP_FORTRESS, playerStarts: startsD,
+                introText: "帝国の捕虜収容所を強襲し、\n反乱軍を指揮していた王女「エレナ」とペガサス騎士達を救出する。",
+                joinUnits: [playerChars.elena, playerChars.seria],
+                introDialogues: [
+                    { speakerId: "elena", speakerName: "エレナ", portraitUrl: "images/elena.png", text: "誰か、助けに来てくれたの…？" },
+                    { speakerId: "seria", speakerName: "セリア", portraitUrl: "images/seria.png", text: "エレナ様、グランデの旗が見えます！味方です！" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "囚われている者たちを救い出すぞ！" }
+                ],
+                bossDialogue: [
+                    { speakerId: "warden", speakerName: "看守長", portraitUrl: "images/warden.png", text: "小虫どもが！この収容所は貴様らの墓場となるのだ！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "elena", speakerName: "エレナ", portraitUrl: "images/elena.png", text: "助けていただき、ありがとうございます。私はエレナと申します。" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "無事でよかった。我々と共に来てくれ。" }
+                ],
+                events: [], enemyCount: 7, enemyBaseLevel: 5,
+                bossData: { name: "看守長", x: 13, y: 2, job: 'アーマー', weapon: 'Lance' }
+            },
+            {
+                title: "第6章 王都奪還", mapStrs: MAP_CASTLE, playerStarts: baseStartsB,
+                introText: "ついに祖国グランデの王城へ到達。\n城内での激しい玉座を巡る戦いが始まる。",
+                introDialogues: [
+                    { speakerId: "galahad", speakerName: "ギャラハド", portraitUrl: "images/galahad.png", text: "ついに戻って参りましたな、殿下。" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "ああ…父上の無念、今ここで晴らす！" }
+                ],
+                bossDialogue: [
+                    { speakerId: "zagard", speakerName: "将軍ザガード", portraitUrl: "images/zagard.png", text: "愚かな小僧め。玉座は我らゼテス帝国が頂いた！" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "貴様らを追い出し、必ずこの国を取り戻す！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "ついに…王都を奪還した！皆、よく戦ってくれた！" }
+                ],
+                events: [], enemyCount: 7, enemyBaseLevel: 6,
+                bossData: { name: "将軍ザガード", x: 7, y: 1, job: 'アーマー', weapon: 'Axe' }
+            },
+            {
+                title: "第7章 悲しき裏切り", mapStrs: MAP_MOUNTAINS, playerStarts: startsA,
+                introText: "王都を奪還するも、かつての盟友であった隣国が帝国側に寝返る。\nかつての親友「アルベルト」と悲痛な戦いを強いられる。",
+                introDialogues: [
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "アルベルト…なぜお前が帝国側に！" },
+                    { speakerId: "albert", speakerName: "アルベルト", portraitUrl: "images/albert.png", text: "すまない、レオン。国を守るためにはこうするしかなかったんだ…！" }
+                ],
+                bossDialogue: [
+                    { speakerId: "albert", speakerName: "アルベルト", portraitUrl: "images/albert.png", text: "剣を抜け、レオン！俺はお前を斬る！" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "どうしても戦わねばならないのか…！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "albert", speakerName: "アルベルト", portraitUrl: "images/albert.png", text: "ぐっ…これで、よかったんだ…。レオン、強く生きろ…。" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "アルベルトォォォォ！！" }
+                ],
+                events: [], enemyCount: 8, enemyBaseLevel: 7,
+                bossData: { name: "アルベルト", x: 14, y: 2, job: '傭兵', weapon: 'Sword' }
+            },
+            {
+                title: "第8章 黒騎士の誇り", mapStrs: MAP_PLAINS, playerStarts: baseStarts,
+                introText: "帝国最強の将であり、騎士道の鑑でもある「黒騎士オズワルド」との決戦。\n互いの正義が激突する。",
+                introDialogues: [
+                    { speakerId: "oswald", speakerName: "黒騎士オズワルド", portraitUrl: "images/oswald.png", text: "グランデの王子よ。貴様の覚悟、我が槍で試させてもらおう。" },
+                    { speakerId: "galahad", speakerName: "ギャラハド", portraitUrl: "images/galahad.png", text: "黒騎士オズワルド…！殿下、あ奴は並の将ではありません！" }
+                ],
+                bossDialogue: [
+                    { speakerId: "oswald", speakerName: "黒騎士オズワルド", portraitUrl: "images/oswald.png", text: "さあ、来い！騎士の誇りを懸けて戦おう！" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "行くぞ、オズワルド！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "oswald", speakerName: "黒騎士オズワルド", portraitUrl: "images/oswald.png", text: "見事な剣筋だ…グランデの未来は、貴様に託そう…。" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "オズワルド…敵ながらあっぱれな騎士だった。" }
+                ],
+                events: [], enemyCount: 8, enemyBaseLevel: 8,
+                bossData: { name: "黒騎士オズワルド", x: 13, y: 7, job: 'ソルジャー', weapon: 'Lance' }
+            },
+            {
+                title: "第9章 邪悪なる祭壇", mapStrs: MAP_FOREST, playerStarts: startsD,
+                introText: "戦乱の裏で暗躍していた邪教の司祭の神殿へ突入。\n強力な魔法を使う「司祭マレク」との戦い。",
+                introDialogues: [
+                    { speakerId: "elena", speakerName: "エレナ", portraitUrl: "images/elena.png", text: "ここは…おぞましい気が満ちています。" },
+                    { speakerId: "marek", speakerName: "司祭マレク", portraitUrl: "images/marek.png", text: "ククク…よく来たな。我が主への生贄となれ！" }
+                ],
+                bossDialogue: [
+                    { speakerId: "marek", speakerName: "司祭マレク", portraitUrl: "images/marek.png", text: "闇の深淵に呑まれよ！" },
+                    { speakerId: "seria", speakerName: "セリア", portraitUrl: "images/seria.png", text: "あなたの野望もここまでです！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "司祭は倒れた。残るは、帝国の皇帝のみだ！" }
+                ],
+                events: [], enemyCount: 9, enemyBaseLevel: 9,
+                bossData: { name: "司祭マレク", x: 14, y: 2, job: '魔道士', weapon: 'Magic' }
+            },
+            {
+                title: "第10章 光を継ぐ者たち", mapStrs: MAP_CASTLE, playerStarts: baseStartsB,
+                introText: "帝国の皇帝「皇帝ヴィクトル」との最終決戦。\nこれまでの仲間たちと共に、大陸に平和を取り戻す。",
+                introDialogues: [
+                    { speakerId: "victor", speakerName: "皇帝ヴィクトル", portraitUrl: "images/victor.png", text: "我が帝国に逆らう愚か者どもよ。この私が直々に引導を渡してやろう。" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "ヴィクトル！貴様の暴政も今日で終わりだ！" }
+                ],
+                bossDialogue: [
+                    { speakerId: "victor", speakerName: "皇帝ヴィクトル", portraitUrl: "images/victor.png", text: "我が覇道、誰にも止められん！" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "みんなの思い、この剣に込める！" }
+                ],
+                outroDialogues: [
+                    { speakerId: "victor", speakerName: "皇帝ヴィクトル", portraitUrl: "images/victor.png", text: "ば、馬鹿な…この私が…敗れるというのか…！" },
+                    { speakerId: "leon", speakerName: "レオン", portraitUrl: "images/leon.png", text: "終わった…。これでついに、真の平和が訪れる。" }
+                ],
+                events: [], enemyCount: 10, enemyBaseLevel: 10,
+                bossData: { name: "皇帝ヴィクトル", x: 7, y: 1, job: 'アーマー', weapon: 'Sword' },
+                fixedEnemies: [
+                    { x: 6, y: 1, job: '重歩兵' },
+                    { x: 8, y: 1, job: '重歩兵' },
+                    { x: 6, y: 2, job: '重歩兵' },
+                    { x: 8, y: 2, job: '重歩兵' }
+                ]
+            }
+        ];
+
+        let mapData = [];
+        let currentChapterIndex = 0;
+        let gameState = 'loading'; 
+        let playerParty = [];
+        let units = [];
+        let selectedUnit = null;
+        let reachableTiles = [];
+        let attackableTiles = [];
+        let currentTurn = 'player';
+        let turnCount = 1; 
+        let bossDialoguePlayed = false;
+        let endingScrollY = 0;
+
+        let currentDialogues = [];
+        let dialogueIndex = 0;
+        let onDialogueComplete = null;
+        let activeCharacters = [];
+
+        class Unit {
+            constructor(id, name, x, y, team, weapon, color, jobClass, stats, level = 1) {
+                this.id = id;
+                this.name = name; this.x = x; this.y = y; this.team = team;
+                this.weapon = weapon; this.color = color; this.jobClass = jobClass;
+                this.level = level; this.exp = 0; this.maxHp = stats.hp; this.hp = stats.hp;
+                this.atk = stats.atk; this.skl = stats.skl; this.spd = stats.spd;
+                this.def = stats.def; this.move = stats.move || 5;
+                this.isMoved = false; this.isActed = false; this.isBoss = false;
+                this.isDead = false;
+                this.originalX = x; this.originalY = y;
+                this.growths = growths;
+                this.moveType = (this.jobClass === 'ペガサスナイト' || this.jobClass === 'ファルコンナイト') ? 'flying' : 'infantry';
+            }
+
+            gainExp(amount) {
+                if (this.team !== 'player') return;
+                this.exp += amount;
+                addLog(`${this.name}は ${amount} EXP を獲得。`);
+                while (this.exp >= 100) { this.exp -= 100; this.levelUp(); }
+            }
+
+            levelUp() {
+                this.level++;
+                addLog(`<span style="color:#ffff55">【レベルアップ】 ${this.name}は Lv${this.level} になった！</span>`);
+                const check = (stat) => { if (Math.random() * 100 < this.growths[stat]) { if(stat==='hp'){this.maxHp++;this.hp++;}else{this[stat]++;} } };
+                check('hp'); check('atk'); check('skl'); check('spd'); check('def');
+            }
+
+            draw() {
+                const px = this.x * TILE_SIZE; const py = this.y * TILE_SIZE;
+                ctx.fillStyle = this.isActed ? '#666' : this.color;
+                ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+                
+                const advancedClasses = ['パラディン', '勇者', 'ウォーリア', 'クイーン', 'ファルコンナイト', 'スナイパー', '賢者'];
+                const isAdvanced = advancedClasses.includes(this.jobClass);
+                
+                const weaponMap = { 'Sword': '剣', 'Axe': '斧', 'Lance': '槍', 'Bow': '弓', 'Magic': '魔法' };
+                let wName = weaponMap[this.weapon];
+                if (isAdvanced && wName) {
+                    wName += '2'; // 上位兵種の場合は末尾に2を付ける
+                }
+                const wImg = loadedImgAssets[wName];
+                
+                if (wImg && wImg.complete && wImg.naturalWidth > 0) {
+                    ctx.drawImage(wImg, px + 8, py + 4, 16, 16);
+                } else {
+                    ctx.fillStyle = '#fff'; ctx.font = '12px "DotGothic16"'; ctx.textAlign = 'center';
+                    ctx.fillText(this.weapon[0], px + TILE_SIZE/2, py + 16);
+                }
+
+                ctx.fillStyle = '#fff'; ctx.font = '10px "DotGothic16"'; ctx.textAlign = 'center';
+                ctx.fillText(`Lv${this.level}`, px + TILE_SIZE/2, py + 26);
+                ctx.fillStyle = '#000'; ctx.fillRect(px + 4, py + TILE_SIZE - 6, TILE_SIZE - 8, 4);
+                ctx.fillStyle = (this.hp > 5) ? '#0f0' : '#f00';
+                ctx.fillRect(px + 4, py + TILE_SIZE - 6, (this.hp/this.maxHp) * (TILE_SIZE - 8), 4);
+            }
+        }
+
+        function renderProfiles() {
+            const allyContainer = document.getElementById('ally-list-content');
+            allyProfiles.forEach(p => {
+                allyContainer.innerHTML += `
+                    <div class="profile-card">
+                        <img src="${p.img}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/100x150/333/fff?text=No+Image'">
+                        <div class="profile-info">
+                            <h4>${p.name} (${p.job})</h4>
+                            <p>${p.desc}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const enemyContainer = document.getElementById('enemy-list-content');
+            enemyProfiles.forEach(p => {
+                enemyContainer.innerHTML += `
+                    <div class="profile-card">
+                        <img src="${p.img}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/100x150/333/fff?text=No+Image'">
+                        <div class="profile-info">
+                            <h4>${p.name} (${p.job})</h4>
+                            <p>${p.desc}</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function showScreen(id) {
+            hideAllScreens();
+            document.getElementById(id).style.display = 'flex';
+            
+            if (id === 'title-screen' || id === 'main-menu-screen') {
+                if (currentBgm !== 'op') playBGM('op');
+            }
+        }
+
+        function hideAllScreens() {
+            const screens = document.querySelectorAll('.screen');
+            screens.forEach(s => s.style.display = 'none');
+        }
+
+        document.getElementById('title-screen').addEventListener('click', () => {
+            showScreen('main-menu-screen');
+        });
+
+        function returnToTitle() {
+            document.getElementById('try-again-container').style.display = 'none';
+            gameState = 'title';
+            showScreen('title-screen');
+        }
+
+        function startNewGame() {
+            hideAllScreens();
+            document.getElementById('try-again-container').style.display = 'none';
+            logElement.innerHTML = "--- ゲームスタート ---<br>";
+            playerParty = [];
+            currentChapterIndex = 0;
+            turnCount = 1;
+            currentTurn = 'player';
+            bossDialoguePlayed = false;
+            units = [];
+            
+            playerParty.push(new Unit(playerChars.leon.id, playerChars.leon.name, 0, 0, 'player', playerChars.leon.weapon, '#5555ff', playerChars.leon.job, playerChars.leon.stats, playerChars.leon.initLevel));
+            playerParty.push(new Unit(playerChars.galahad.id, playerChars.galahad.name, 0, 0, 'player', playerChars.galahad.weapon, '#5555ff', playerChars.galahad.job, playerChars.galahad.stats, playerChars.galahad.initLevel));
+
+            playBGM('map');
+            loadNextChapter(true);
+        }
+
+        function serializeUnit(u) {
+            return {
+                id: u.id, name: u.name, x: u.x, y: u.y, team: u.team, weapon: u.weapon, color: u.color, jobClass: u.jobClass,
+                level: u.level, exp: u.exp, maxHp: u.maxHp, hp: u.hp, atk: u.atk, skl: u.skl, spd: u.spd, def: u.def, move: u.move,
+                isMoved: u.isMoved, isActed: u.isActed, isBoss: u.isBoss, isDead: u.isDead,
+                originalX: u.originalX, originalY: u.originalY, moveType: u.moveType
+            };
+        }
+
+        function deserializeUnit(d) {
+            let u = new Unit(d.id, d.name, d.x, d.y, d.team, d.weapon, d.color, d.jobClass, {hp: d.maxHp, atk: d.atk, skl: d.skl, spd: d.spd, def: d.def, move: d.move}, d.level);
+            u.exp = d.exp; u.hp = d.hp; u.isMoved = d.isMoved; u.isActed = d.isActed; u.isBoss = d.isBoss; u.isDead = d.isDead;
+            u.originalX = d.originalX; u.originalY = d.originalY;
+            u.moveType = d.moveType || ((d.jobClass === 'ペガサスナイト' || d.jobClass === 'ファルコンナイト') ? 'flying' : 'infantry');
+            return u;
+        }
+
+        function saveGame() {
+            if (gameState !== 'playing') {
+                alert("マップ攻略中のみセーブ可能です。");
+                return;
+            }
+            const saveData = {
+                chapterIndex: currentChapterIndex,
+                turnCount: turnCount,
+                currentTurn: currentTurn,
+                bossDialoguePlayed: bossDialoguePlayed,
+                playerParty: playerParty.map(u => serializeUnit(u)),
+                units: units.map(u => serializeUnit(u))
+            };
+            try {
+                localStorage.setItem('srpg_save_data', JSON.stringify(saveData));
+                addLog(`<span style="color:#ffff00">ゲームをセーブしました。</span>`);
+            } catch(e) {
+                alert("セーブに失敗しました。");
+            }
+        }
+
+        function loadGame() {
+            try {
+                const dataStr = localStorage.getItem('srpg_save_data');
+                if (!dataStr) {
+                    alert("セーブデータがありません。");
+                    return;
+                }
+                const data = JSON.parse(dataStr);
+                
+                currentChapterIndex = data.chapterIndex;
+                turnCount = data.turnCount;
+                currentTurn = data.currentTurn;
+                bossDialoguePlayed = data.bossDialoguePlayed;
+                
+                playerParty = data.playerParty.map(d => deserializeUnit(d));
+                units = data.units.map(d => deserializeUnit(d));
+                
+                mapData = parseMap(gameChapters[currentChapterIndex].mapStrs);
+                document.getElementById('header-title').innerText = gameChapters[currentChapterIndex].title;
+                
+                hideAllScreens();
+                gameState = 'playing';
+                updateTurnDisplay();
+                playBGM('map');
+                draw();
+                addLog(`<br><span style="color:#ffff00; font-weight:bold;">=== データをロードしました (第${currentChapterIndex + 1}章) ===</span>`);
+                
+                if(currentTurn === 'enemy') {
+                    setTimeout(enemyAI, 600);
+                }
+            } catch(e) {
+                alert("ロードに失敗しました。データが破損している可能性があります。");
+                console.error(e);
+            }
+        }
+
+        function showStatusPanel(unit) {
+            document.getElementById('unit-name').innerText = unit.name + (unit.isBoss ? " (BOSS)" : "");
+            document.getElementById('unit-job').innerText = unit.jobClass;
+            document.getElementById('unit-level').innerText = `Lv: ${unit.level}`;
+            document.getElementById('unit-hp').innerText = `HP: ${Math.max(0, Math.floor(unit.hp))} / ${unit.maxHp}`;
+            document.getElementById('unit-atk').innerText = `力:${unit.atk} 技:${unit.skl}`;
+            document.getElementById('unit-spd').innerText = `速:${unit.spd} 守:${unit.def}`;
+            
+            // 立ち絵画像の設定
+            const profile = allyProfiles.find(p => p.name === unit.name) || enemyProfiles.find(p => p.name === unit.name);
+            let imgSrc = profile ? profile.img : 'https://via.placeholder.com/60x90/333/fff?text=No+Img';
+            
+            // 汎用敵の画像切り替え
+            if (unit.team === 'enemy' && !unit.isBoss) {
+                if (unit.jobClass === '山賊') {
+                    imgSrc = 'images/bandit2.png';
+                } else if (unit.jobClass === '重歩兵') {
+                    imgSrc = 'images/heavy_infantry.png';
+                } else if (unit.jobClass === 'ペガサスナイト') {
+                    imgSrc = 'images/pegasus_enemy.png';
+                } else {
+                    if (unit.weapon === 'Sword') {
+                        imgSrc = 'images/Sword.png';
+                    } else if (unit.weapon === 'Axe') {
+                        imgSrc = 'images/Axe.png';
+                    } else if (unit.weapon === 'Lance') {
+                        imgSrc = 'images/Lance.png';
+                    } else if (unit.weapon === 'Bow') {
+                        imgSrc = 'images/Bow.png';
+                    } else if (unit.weapon === 'Magic') {
+                        imgSrc = 'images/Magic.png';
+                    } else {
+                        imgSrc = 'images/emp_soldier.png'; // 予備のフォールバック
+                    }
+                }
+            }
+            
+            document.getElementById('status-portrait').src = imgSrc;
+
+            const promoteBtn = document.getElementById('promote-btn');
+            if (unit.team === 'player' && unit.level >= 10 && classTreeData[unit.jobClass]) {
+                promoteBtn.style.display = 'block';
+            } else {
+                promoteBtn.style.display = 'none';
+            }
+
+            document.getElementById('status-panel').style.visibility = 'visible';
+        }
+
+        function hideStatusPanel() { 
+            document.getElementById('status-panel').style.visibility = 'hidden'; 
+            document.getElementById('promote-btn').style.display = 'none';
+        }
+
+        function playPromotionAnimation(unit, onComplete) {
+            let frame = 0;
+            const maxFrames = 60; // 約1秒間
+
+            function animate() {
+                if (frame >= maxFrames) {
+                    if (onComplete) onComplete();
+                    return;
+                }
+
+                draw(); // ベースのマップとユニットを描画
+
+                const px = unit.x * TILE_SIZE;
+                const py = unit.y * TILE_SIZE;
+                
+                // 1. マスの激しい明滅
+                const flashAlpha = (Math.sin(frame * 0.8) + 1) / 2 * 0.8; 
+                ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
+                ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+
+                // 2. 光の柱 (足元から上へ広がる)
+                const progress = frame / maxFrames;
+                const pillarWidth = progress * (TILE_SIZE * 2.5); // 幅が徐々に広がる
+                const pillarX = px + TILE_SIZE / 2 - pillarWidth / 2;
+                const alpha = 1.0 - Math.pow(progress, 3); // 後半でスッと消える
+
+                // 上に向かってフェードアウトするグラデーション
+                const gradient = ctx.createLinearGradient(0, py + TILE_SIZE, 0, py - TILE_SIZE * 4);
+                gradient.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+                gradient.addColorStop(1, `rgba(255, 255, 255, 0)`);
+                
+                ctx.fillStyle = gradient;
+                // 足元から画面上部へ柱を描画
+                ctx.fillRect(pillarX, 0, pillarWidth, py + TILE_SIZE);
+                
+                // 3. キラキラ光るパーティクルが立ち昇るエフェクト
+                for (let i = 0; i < 3; i++) {
+                    const sparkX = px + Math.random() * TILE_SIZE;
+                    const sparkY = py + TILE_SIZE - Math.random() * (progress * TILE_SIZE * 6);
+                    const sparkRadius = Math.random() * 3 + 1;
+                    ctx.beginPath();
+                    ctx.arc(sparkX, Math.max(0, sparkY), sparkRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                    ctx.fill();
+                }
+
+                frame++;
+                requestAnimationFrame(animate);
+            }
+            
+            animate();
+        }
+
+        function handlePromote() {
+            if (!selectedUnit || selectedUnit.team !== 'player') return;
+            const treeData = classTreeData[selectedUnit.jobClass];
+            if (!treeData || selectedUnit.level < 10) return;
+
+            const nextClass = treeData.next;
+            const bonus = treeData.bonus;
+            const unitToPromote = selectedUnit;
+
+            hideStatusPanel();
+            gameState = 'promotion'; // アニメーション中は操作を完全にブロック
+
+            // アニメーションの実行とコールバックによるステータス更新
+            playPromotionAnimation(unitToPromote, () => {
+                // 昇格ボーナスの加算
+                unitToPromote.maxHp += bonus.hp;
+                unitToPromote.hp += bonus.hp;
+                unitToPromote.atk += bonus.atk;
+                unitToPromote.skl += bonus.skl;
+                unitToPromote.spd += bonus.spd;
+                unitToPromote.def += bonus.def;
+                unitToPromote.move += bonus.move;
+                
+                // レベル・経験値リセットとクラス更新
+                unitToPromote.level = 1;
+                unitToPromote.exp = 0;
+                unitToPromote.jobClass = nextClass;
+                unitToPromote.moveType = (nextClass === 'ペガサスナイト' || nextClass === 'ファルコンナイト') ? 'flying' : 'infantry';
+
+                // 新しい武器があれば持ち替える
+                if (treeData.newWeapon) {
+                    unitToPromote.weapon = treeData.newWeapon;
+                }
+
+                addLog(`<span style="color:#ffcc00; font-weight:bold;">${unitToPromote.name}は『${nextClass}』にクラスチェンジした！</span>`);
+
+                gameState = 'playing'; // 操作ブロックを解除
+                selectedUnit = unitToPromote;
+                showStatusPanel(selectedUnit); // 昇格後のステータスでUIを更新
+                draw();
+            });
+        }
+
+        function startDialogue(dialogues, callback) {
+            if (!dialogues || dialogues.length === 0) {
+                if (callback) callback();
+                return;
+            }
+            gameState = 'dialogue';
+            currentDialogues = dialogues;
+            dialogueIndex = 0;
+            onDialogueComplete = callback;
+            activeCharacters = [];
+            document.getElementById('portraits-container').innerHTML = '';
+
+            document.getElementById('dialogue-screen').style.display = 'flex';
+            renderCurrentDialogue();
+        }
+
+        function renderCurrentDialogue() {
+            const dialog = currentDialogues[dialogueIndex];
+
+            // 死亡している味方キャラクターのセリフはスキップする
+            const speakerUnit = playerParty.find(u => u.id === dialog.speakerId);
+            if (speakerUnit && speakerUnit.isDead) {
+                advanceDialogue();
+                return;
+            }
+
+            document.getElementById('message-speaker').innerText = dialog.speakerName;
+            document.getElementById('message-text').innerText = '「' + dialog.text + '」';
+
+            const container = document.getElementById('portraits-container');
+
+            if (!activeCharacters.includes(dialog.speakerId)) {
+                activeCharacters.push(dialog.speakerId);
+                const img = document.createElement('img');
+                img.id = 'portrait-' + dialog.speakerId;
+                img.src = dialog.portraitUrl;
+                container.appendChild(img);
+            }
+
+            activeCharacters.forEach(id => {
+                const img = document.getElementById('portrait-' + id);
+                if (img) {
+                    if (id === dialog.speakerId) {
+                        img.className = 'active-speaker';
+                    } else {
+                        img.className = 'inactive-speaker';
+                    }
+                }
+            });
+        }
+
+        function advanceDialogue() {
+            if (gameState !== 'dialogue') return;
+            dialogueIndex++;
+            if (dialogueIndex >= currentDialogues.length) {
+                document.getElementById('dialogue-screen').style.display = 'none';
+                document.getElementById('portraits-container').innerHTML = '';
+                activeCharacters = [];
+                
+                if (onDialogueComplete) {
+                    let cb = onDialogueComplete;
+                    onDialogueComplete = null;
+                    cb();
+                }
+            } else {
+                renderCurrentDialogue();
+            }
+        }
+
+        function isTilePassable(x, y, unit = null) {
+            // マップの範囲外は不可
+            if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return false;
+            
+            const terrain = mapData[y][x];
+            const isFlying = unit && unit.moveType === 'flying';
+            
+            // 飛行ユニットは blocksFlight で判定、歩行ユニットは blocksMovement で判定
+            if (isFlying) {
+                if (terrain.blocksFlight) return false;
+            } else {
+                if (terrain.blocksMovement) return false;
+            }
+
+            // 既に他のユニットが存在している場合は不可
+            const isOccupied = units.some(u => u.x === x && u.y === y);
+            if (isOccupied) return false;
+            
+            return true;
+        }
+
+        function getSafeTile(x, y, unit = null) {
+            if (isTilePassable(x, y, unit)) return { x, y };
+            
+            // 周囲を探索 (半径1〜4マス) して最も近い空きマスを探す
+            for (let r = 1; r <= 4; r++) {
+                for (let dy = -r; dy <= r; dy++) {
+                    for (let dx = -r; dx <= r; dx++) {
+                        if (Math.abs(dx) + Math.abs(dy) <= r) {
+                            let nx = x + dx;
+                            let ny = y + dy;
+                            if (isTilePassable(nx, ny, unit)) {
+                                return { x: nx, y: ny };
+                            }
+                        }
+                    }
+                }
+            }
+            return { x, y }; // 安全なマスが見つからなければ元の座標（通常はありえない）
+        }
+
+        function generateEnemies(chapter) {
+            const enemyLevel = chapter.enemyBaseLevel;
+            let enemyCount = chapter.enemyCount;
+            const bossInfo = chapter.bossData;
+            const cIdx = gameChapters.indexOf(chapter);
+
+            // 1. ボスの固定配置を先に行う
+            if (bossInfo) {
+                const bossClassData = ENEMY_CLASSES.find(c => c.job === bossInfo.job) || SPECIAL_CLASSES[bossInfo.job] || ENEMY_CLASSES[0];
+                const bossStats = calculateEnemyStats(bossClassData, enemyLevel, true);
+                
+                let dummyBoss = { moveType: (bossInfo.job === 'ペガサスナイト' || bossInfo.job === 'ファルコンナイト') ? 'flying' : 'infantry' };
+                let safePos = getSafeTile(bossInfo.x, bossInfo.y, dummyBoss);
+                if (safePos.x !== bossInfo.x || safePos.y !== bossInfo.y) {
+                    console.warn(`警告: 初期配置座標が不正なため補正されました (ボス: ${bossInfo.name}) [${bossInfo.x}, ${bossInfo.y}] -> [${safePos.x}, ${safePos.y}]`);
+                }
+                
+                let boss = new Unit("boss", bossInfo.name, safePos.x, safePos.y, 'enemy', bossInfo.weapon, '#cc0000', bossInfo.job, bossStats, enemyLevel);
+                boss.isBoss = true;
+                units.push(boss);
+            }
+
+            // 固定敵の配置（主に第10章など）
+            if (chapter.fixedEnemies) {
+                chapter.fixedEnemies.forEach((fe, idx) => {
+                    const cData = ENEMY_CLASSES.find(c => c.job === fe.job) || SPECIAL_CLASSES[fe.job] || ENEMY_CLASSES[0];
+                    const stats = calculateEnemyStats(cData, enemyLevel, false);
+                    let dummyUnit = { moveType: (cData.job === 'ペガサスナイト' || cData.job === 'ファルコンナイト') ? 'flying' : 'infantry' };
+                    let safePos = getSafeTile(fe.x, fe.y, dummyUnit);
+                    
+                    let eName = "帝国兵";
+                    if (cData.job === '山賊') eName = "山賊";
+                    else if (cData.job === '重歩兵') eName = "帝国重歩兵";
+                    else if (cData.job === 'ペガサスナイト') eName = "帝国天馬騎士";
+
+                    let enemy = new Unit(`fixed_enemy_${idx}`, eName, safePos.x, safePos.y, 'enemy', cData.weapon, '#ff5555', cData.job, stats, enemyLevel);
+                    units.push(enemy);
+                    enemyCount--; // ランダム配置枠を減らす
+                });
+            }
+
+            // ランダム配置のプールの決定
+            let pool = [...ENEMY_CLASSES];
+            if (cIdx === 1) { // 第2章 (インデックスは0始まりなので1)
+                pool = [SPECIAL_CLASSES['山賊']];
+            } else if (cIdx === 8) { // 第9章 (インデックス8)
+                pool = [
+                    SPECIAL_CLASSES['ペガサスナイト'],
+                    ENEMY_CLASSES.find(c => c.job === '魔道士')
+                ];
+            }
+
+            // 2. 一般兵のランダム配置（空きマスリストを作成）
+            let availableTiles = [];
+            for (let y = 0; y < Math.floor(ROWS / 2) + 2; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (isTilePassable(x, y, { moveType: 'infantry' })) { // 汎用的な判定
+                        const isPlayerStart = chapter.playerStarts.some(ps => ps.x === x && ps.y === y);
+                        // 味方の初期配置予定地でないならリストに追加
+                        if (!isPlayerStart) {
+                            availableTiles.push({x: x, y: y});
+                        }
+                    }
+                }
+            }
+
+            availableTiles.sort(() => Math.random() - 0.5);
+
+            for (let i = 0; i < enemyCount; i++) {
+                if (availableTiles.length === 0) break; // 空きマスがなくなったら終了
+                const tile = availableTiles.pop();
+                const randomClass = pool[Math.floor(Math.random() * pool.length)];
+                const stats = calculateEnemyStats(randomClass, enemyLevel, false);
+                
+                // クラス名に応じて分かりやすく名前を変える
+                let eName = "帝国兵";
+                if (randomClass.job === '山賊') eName = "山賊";
+                else if (randomClass.job === '重歩兵') eName = "帝国重歩兵";
+                else if (randomClass.job === 'ペガサスナイト') eName = "帝国天馬騎士";
+                
+                let enemy = new Unit(`enemy_${i}`, eName, tile.x, tile.y, 'enemy', randomClass.weapon, '#ff5555', randomClass.job, stats, enemyLevel);
+                units.push(enemy);
+            }
+        }
+
+        function updateTurnDisplay() {
+            if (currentTurn === 'player') {
+                turnDisplay.innerText = `PLAYER TURN - Turn ${turnCount}`;
+                turnDisplay.className = "status-text turn-player";
+            } else {
+                turnDisplay.innerText = `ENEMY TURN - Turn ${turnCount}`;
+                turnDisplay.className = "status-text turn-enemy";
+            }
+        }
+
+        function loadNextChapter(isFirst = false) {
+            if (!isFirst) currentChapterIndex++;
+            if (currentChapterIndex >= gameChapters.length) {
+                gameState = 'ending'; endingScrollY = canvas.height / 2;
+                requestAnimationFrame(drawEnding); return;
+            }
+
+            const chapter = gameChapters[currentChapterIndex];
+            document.getElementById('header-title').innerText = chapter.title;
+            
+            gameState = 'animating'; 
+            hideStatusPanel(); 
+            bossDialoguePlayed = false;
+            turnCount = 1; 
+            currentTurn = 'player';
+            updateTurnDisplay();
+
+            if (chapter.joinUnits) {
+                chapter.joinUnits.forEach(c => {
+                    if(!playerParty.find(p => p.id === c.id)) {
+                        playerParty.push(new Unit(c.id, c.name, 0, 0, 'player', c.weapon, '#5555ff', c.job, c.stats, c.initLevel));
+                        addLog(`<span style="color:#00ffff">${c.name}が仲間に加わった。</span>`);
+                    }
+                });
+            }
+
+            const overlay = document.getElementById('chapter-intro-overlay');
+            document.getElementById('chapter-title-text').innerText = chapter.title;
+            document.getElementById('chapter-intro-text').innerText = chapter.introText;
+            overlay.style.display = 'flex';
+            requestAnimationFrame(() => { overlay.style.opacity = 1; });
+
+            setTimeout(() => {
+                overlay.style.opacity = 0; 
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    setupMapAndUnits(chapter);
+                    startDialogue(chapter.introDialogues, () => {
+                        gameState = 'playing';
+                        addLog(`<br><span style="color:#ffff00; font-weight:bold;">=== ${chapter.title} ===</span>`);
+                        addLog(`勝利条件: 敵将の撃破`);
+                        draw();
+                    });
+                }, 1000); 
+            }, 3000); 
+        }
+
+        function setupMapAndUnits(chapter) {
+            mapData = parseMap(chapter.mapStrs);
+            units = [];
+            
+            let spawnIdx = 0;
+            playerParty.forEach((unit) => {
+                if (!unit.isDead) { 
+                    unit.hp = unit.maxHp; unit.isActed = false; unit.isMoved = false;
+                    if (spawnIdx < chapter.playerStarts.length) {
+                        let targetX = chapter.playerStarts[spawnIdx].x;
+                        let targetY = chapter.playerStarts[spawnIdx].y;
+                        
+                        let safePos = getSafeTile(targetX, targetY, unit);
+                        if (safePos.x !== targetX || safePos.y !== targetY) {
+                            console.warn(`警告: 初期配置座標が不正なため補正されました (${unit.name}) [${targetX}, ${targetY}] -> [${safePos.x}, ${safePos.y}]`);
+                        }
+                        
+                        unit.originalX = safePos.x; 
+                        unit.originalY = safePos.y;
+                        unit.x = safePos.x; unit.y = safePos.y;
+                        units.push(unit);
+                        spawnIdx++;
+                    }
+                }
+            });
+
+            generateEnemies(chapter);
+            selectedUnit = null; reachableTiles = []; attackableTiles = [];
+        }
+
+        function checkWinLoss() {
+            if (gameState !== 'playing') return;
+
+            const leon = playerParty.find(u => u.id === "leon");
+            if (!leon || leon.isDead) {
+                gameState = 'gameover'; 
+                document.getElementById('try-again-container').style.display = 'block';
+                draw(); return;
+            }
+
+            const isBossAlive = units.some(u => u.team === 'enemy' && u.isBoss);
+            if (!isBossAlive) {
+                gameState = 'clear';
+                addLog(`<span style="color:#00ffff; font-weight:bold;">【敵将撃破！ ステージクリア！】</span>`);
+                draw();
+                
+                setTimeout(() => {
+                    startDialogue(gameChapters[currentChapterIndex].outroDialogues, () => {
+                        loadNextChapter();
+                    });
+                }, 1500);
+            }
+        }
+
+        function addLog(msg) { logElement.innerHTML += msg + "<br>"; logElement.scrollTop = logElement.scrollHeight; }
+
+        function drawTerrainImage(ctx, x, y, terrain) {
+            const px = x * TILE_SIZE; const py = y * TILE_SIZE;
+            const img = loadedImgAssets[terrain.name];
+            if (img && img.complete && img.naturalWidth > 0) ctx.drawImage(img, px, py, TILE_SIZE, TILE_SIZE);
+            else { ctx.fillStyle = terrain.color; ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE); }
+        }
+
+        function draw() {
+            if(gameState === 'animating' || gameState === 'ending') return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    drawTerrainImage(ctx, x, y, mapData[y][x]);
+                    ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.strokeRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                }
+            }
+
+            // クラスチェンジ中は移動範囲の青いハイライトを非表示にする
+            if (selectedUnit && !selectedUnit.isActed && gameState !== 'promotion') {
+                ctx.fillStyle = 'rgba(0, 150, 255, 0.4)';
+                reachableTiles.forEach(tile => { ctx.fillRect(tile.x * TILE_SIZE, tile.y * TILE_SIZE, TILE_SIZE, TILE_SIZE); });
+                ctx.fillStyle = 'rgba(255, 50, 50, 0.4)';
+                attackableTiles.forEach(tile => { ctx.fillRect(tile.x * TILE_SIZE, tile.y * TILE_SIZE, TILE_SIZE, TILE_SIZE); });
+            }
+
+            units.forEach(u => u.draw());
+
+            // クラスチェンジ中は選択ユニットの白い枠線を非表示にする
+            if (selectedUnit && gameState !== 'promotion') {
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+                ctx.strokeRect(selectedUnit.x * TILE_SIZE, selectedUnit.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+            }
+
+            if (gameState === 'gameover') {
+                const bgImg = loadedImgAssets['bg_gameover'];
+                if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+                    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+                } else {
+                    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ff0000'; ctx.font = '60px "DotGothic16"'; ctx.textAlign = 'center';
+                ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 50);
+            } else if (gameState === 'clear') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#00ffff'; ctx.font = '30px "DotGothic16"'; ctx.textAlign = 'center';
+                ctx.fillText("STAGE CLEAR!", canvas.width / 2, canvas.height / 2);
+            }
+        }
+
+        function drawEnding() {
+            let isPerfect = !playerParty.some(u => u.isDead);
+            let bgImgName = isPerfect ? 'bg_clear_perfect' : 'bg_clear_normal';
+            const bgImg = loadedImgAssets[bgImgName];
+
+            if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+                ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else {
+                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            ctx.textAlign = 'center';
+            ctx.font = '50px "DotGothic16"'; ctx.fillStyle = '#ffcc00';
+            ctx.fillText("GAME CLEAR", canvas.width / 2, canvas.height / 2 - 100 + endingScrollY);
+            
+            ctx.fillStyle = '#ffffff'; ctx.font = '28px "DotGothic16"';
+            ctx.fillText("長きに渡る戦乱は終わり、", canvas.width / 2, canvas.height / 2 + 20 + endingScrollY);
+            ctx.fillText("聖王国グランデに平和が戻った。", canvas.width / 2, canvas.height / 2 + 70 + endingScrollY);
+            
+            if (isPerfect) {
+                ctx.fillStyle = '#00ff00'; ctx.font = '24px "DotGothic16"';
+                ctx.fillText("犠牲者を一人も出さず、完全なる平和を成し遂げた！", canvas.width / 2, canvas.height / 2 + 140 + endingScrollY);
+            } else {
+                ctx.fillStyle = '#ffaaaa'; ctx.font = '24px "DotGothic16"';
+                ctx.fillText("尊い犠牲の上に、この平和は成り立っている……。", canvas.width / 2, canvas.height / 2 + 140 + endingScrollY);
+            }
+            
+            if (endingScrollY > -150) {
+                endingScrollY -= 0.5;
+            } else {
+                document.getElementById('try-again-container').style.display = 'block';
+            }
+
+            if (gameState === 'ending') requestAnimationFrame(drawEnding);
+        }
+
+        function hasLineOfSight(x1, y1, x2, y2) {
+            let dx = Math.abs(x2 - x1);
+            let dy = Math.abs(y2 - y1);
+            let sx = (x1 < x2) ? 1 : -1;
+            let sy = (y1 < y2) ? 1 : -1;
+            let err = dx - dy;
+
+            let cx = x1;
+            let cy = y1;
+
+            while (true) {
+                if (cx === x2 && cy === y2) break;
+                
+                // 始点は判定せず、途中のマスが射線を遮るかチェック
+                if (cx !== x1 || cy !== y1) {
+                    if (mapData[cy] && mapData[cy][cx] && mapData[cy][cx].blocksLineOfSight) {
+                        return false;
+                    }
+                }
+
+                let e2 = 2 * err;
+                if (e2 > -dy) {
+                    err -= dy;
+                    cx += sx;
+                }
+                if (e2 < dx) {
+                    err += dx;
+                    cy += sy;
+                }
+            }
+            return true;
+        }
+
+        function calculateReachableTiles(unit) {
+            reachableTiles = [];
+            attackableTiles = [];
+            
+            if (!unit.isMoved && unit.move > 0) {
+                const queue = [{x: unit.x, y: unit.y, cost: 0}];
+                const visited = new Map(); visited.set(`${unit.x},${unit.y}`, 0);
+                const candidates = [];
+
+                while (queue.length > 0) {
+                    const current = queue.shift();
+                    candidates.push({x: current.x, y: current.y});
+                    const neighbors = [{x: current.x+1, y: current.y}, {x: current.x-1, y: current.y}, {x: current.x, y: current.y+1}, {x: current.x, y: current.y-1}];
+
+                    neighbors.forEach(n => {
+                        if (n.x >= 0 && n.x < COLS && n.y >= 0 && n.y < ROWS) {
+                            const isFlying = unit.moveType === 'flying';
+                            const terrain = mapData[n.y][n.x];
+                            
+                            const isPassable = isFlying ? !terrain.blocksFlight : !terrain.blocksMovement;
+                            const terrainCost = isFlying ? 1 : terrain.cost;
+
+                            if (!isPassable) return;
+                            
+                            const cost = current.cost + terrainCost;
+
+                            const other = units.find(u => u.x === n.x && u.y === n.y);
+                            if (other && other.team !== unit.team) return;
+                            if (cost <= unit.move) {
+                                if (!visited.has(`${n.x},${n.y}`) || visited.get(`${n.x},${n.y}`) > cost) {
+                                    visited.set(`${n.x},${n.y}`, cost); queue.push({x: n.x, y: n.y, cost: cost});
+                                }
+                            }
+                        }
+                    });
+                }
+
+                candidates.forEach(c => {
+                    const isOccupied = units.some(u => u !== unit && u.x === c.x && u.y === c.y);
+                    if (!isOccupied) {
+                        if (!reachableTiles.some(rt => rt.x === c.x && rt.y === c.y)) reachableTiles.push(c);
+                    }
+                });
+            }
+
+            // 攻撃可能範囲の計算
+            const [minR, maxR] = getWeaponRange(unit);
+            // すでに移動済みの場合は現在位置のみ、移動前の場合は到達可能マス＋現在位置を基点にする
+            const moveTiles = unit.isMoved ? [{x: unit.x, y: unit.y}] : [...reachableTiles, {x: unit.x, y: unit.y}];
+            
+            moveTiles.forEach(mt => {
+                for (let dy = -maxR; dy <= maxR; dy++) {
+                    for (let dx = -maxR; dx <= maxR; dx++) {
+                        const dist = Math.abs(dx) + Math.abs(dy);
+                        if (dist >= minR && dist <= maxR) {
+                            const ax = mt.x + dx;
+                            const ay = mt.y + dy;
+                            if (ax >= 0 && ax < COLS && ay >= 0 && ay < ROWS) {
+                                // 射線が通っているマスのみ攻撃可能とする
+                                if (hasLineOfSight(mt.x, mt.y, ax, ay)) {
+                                    if (!attackableTiles.some(at => at.x === ax && at.y === ay) && 
+                                        !reachableTiles.some(rt => rt.x === ax && rt.y === ay) &&
+                                        !(ax === unit.x && ay === unit.y)) {
+                                        attackableTiles.push({x: ax, y: ay});
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function getWeaponAdvantage(w1, w2) {
+            if ((w1 === 'Sword' && w2 === 'Axe') || (w1 === 'Axe' && w2 === 'Lance') || (w1 === 'Lance' && w2 === 'Sword')) return { dmgBonus: 1, hitBonus: 15 };
+            if ((w2 === 'Sword' && w1 === 'Axe') || (w2 === 'Axe' && w1 === 'Lance') || (w2 === 'Lance' && w1 === 'Sword')) return { dmgBonus: -1, hitBonus: -15 };
+            return { dmgBonus: 0, hitBonus: 0 };
+        }
+
+        function attemptCombat(attacker, defender, onCompleteCallback) {
+            const currentChapter = gameChapters[currentChapterIndex];
+            
+            if (!bossDialoguePlayed && currentChapter.bossDialogue && (attacker.isBoss || defender.isBoss)) {
+                bossDialoguePlayed = true;
+                startDialogue(currentChapter.bossDialogue, () => {
+                    gameState = 'playing';
+                    performAttackRound(attacker, defender, false, onCompleteCallback);
+                });
+            } else {
+                performAttackRound(attacker, defender, false, onCompleteCallback);
+            }
+        }
+
+        function performAttackRound(attacker, defender, isCounter, onCompleteCallback) {
+            if (defender.hp <= 0 || attacker.hp <= 0) {
+                finishCombatSequence(attacker, defender, isCounter, onCompleteCallback);
+                return;
+            }
+
+            const tAtt = mapData[attacker.y][attacker.x]; const tDef = mapData[defender.y][defender.x];
+            const adv = getWeaponAdvantage(attacker.weapon, defender.weapon);
+            
+            // 魔法攻撃の場合は地形効果を無視
+            const isMagic = attacker.weapon === 'Magic';
+            const defAvoid = isMagic ? 0 : tDef.avoid;
+            const defTerrainDef = isMagic ? 0 : tDef.def;
+
+            const hit = Math.min(100, Math.max(0, 80 + (attacker.skl*2) + adv.hitBonus - (defender.spd*2 + defAvoid)));
+            
+            let dmgMultiplier = 1;
+            const atkWeaponInfo = WEAPON_INFO[attacker.weapon];
+            if (atkWeaponInfo.effectiveAgainst && atkWeaponInfo.effectiveAgainst.includes(defender.jobClass)) {
+                dmgMultiplier = 3;
+            }
+            
+            const dmg = Math.max(0, (attacker.atk + adv.dmgBonus) * dmgMultiplier - (defender.def + defTerrainDef));
+
+            const prefix = isCounter ? "[反撃]" : "[攻撃]";
+            if (Math.random() * 100 <= hit) {
+                defender.hp -= dmg; 
+                if (dmgMultiplier > 1) {
+                    addLog(`<span style="color:#ffcc00">${prefix}${attacker.name}の攻撃！ ${defender.name}に特効ダメージ(${dmg})！(命中${hit}%)</span>`);
+                } else {
+                    addLog(`${prefix}${attacker.name}の攻撃！ ${defender.name}に${dmg}ダメ(命中${hit}%)`);
+                }
+                attacker.gainExp(10);
+            } else {
+                addLog(`${prefix}${attacker.name}の攻撃は外れた！`); attacker.gainExp(1);
+            }
+
+            if (defender.hp <= 0) {
+                defender.hp = 0; addLog(`${defender.name}は倒れた。`);
+                if (defender.team === 'player') {
+                    defender.isDead = true;
+                    addLog(`<span style="color:#ff5555">${defender.name}は戦死した…</span>`);
+                }
+                units = units.filter(u => u !== defender);
+                attacker.gainExp(30);
+            }
+
+            if (!isCounter && defender.hp > 0) {
+                const [minR, maxR] = getWeaponRange(defender);
+                const dist = Math.abs(attacker.x - defender.x) + Math.abs(attacker.y - defender.y);
+                // 反撃時も射線のチェックを行う
+                if (dist >= minR && dist <= maxR && hasLineOfSight(defender.x, defender.y, attacker.x, attacker.y)) {
+                    setTimeout(() => { performAttackRound(defender, attacker, true, onCompleteCallback); }, 600);
+                } else {
+                    setTimeout(() => { finishCombatSequence(attacker, defender, isCounter, onCompleteCallback); }, 400);
+                }
+            } else {
+                setTimeout(() => { finishCombatSequence(attacker, defender, isCounter, onCompleteCallback); }, 400);
+            }
+            draw();
+        }
+
+        function finishCombatSequence(attacker, defender, isCounter, onCompleteCallback) {
+            const origAttacker = isCounter ? defender : attacker;
+            if (origAttacker && units.includes(origAttacker)) {
+                origAttacker.isActed = true; origAttacker.isMoved = true;
+            }
+            selectedUnit = null; hideStatusPanel(); draw(); checkWinLoss();
+            if (onCompleteCallback && gameState === 'playing') onCompleteCallback();
+        }
+
+        canvas.addEventListener('click', (e) => {
+            if (gameState === 'dialogue') { advanceDialogue(); return; }
+            if (gameState !== 'playing' || currentTurn !== 'player') return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const mouseX = (e.clientX - rect.left) * scaleX;
+            const mouseY = (e.clientY - rect.top) * scaleY;
+
+            const tx = Math.floor(mouseX / TILE_SIZE);
+            const ty = Math.floor(mouseY / TILE_SIZE);
+            const clickedUnit = units.find(u => u.x === tx && u.y === ty);
+
+            if (selectedUnit) {
+                const canMove = reachableTiles.find(t => t.x === tx && t.y === ty);
+                const target = units.find(u => u.x === tx && u.y === ty && u.team === 'enemy');
+                
+                if (canMove && !selectedUnit.isMoved) {
+                    selectedUnit.originalX = selectedUnit.x;
+                    selectedUnit.originalY = selectedUnit.y;
+                    selectedUnit.x = tx; selectedUnit.y = ty; selectedUnit.isMoved = true;
+                    addLog(`${selectedUnit.name}は移動した。`); 
+                    calculateReachableTiles(selectedUnit);
+                    showStatusPanel(selectedUnit); draw(); return;
+                }
+
+                if (target) {
+                    const dist = Math.abs(selectedUnit.x - target.x) + Math.abs(selectedUnit.y - target.y);
+                    const [minR, maxR] = getWeaponRange(selectedUnit);
+                    // 攻撃実行時も射線が通っているか確認する
+                    if (dist >= minR && dist <= maxR && hasLineOfSight(selectedUnit.x, selectedUnit.y, target.x, target.y)) {
+                        attemptCombat(selectedUnit, target, null); return;
+                    }
+                }
+
+                if (selectedUnit.x === tx && selectedUnit.y === ty) {
+                    selectedUnit.isActed = true; selectedUnit.isMoved = true; selectedUnit = null; hideStatusPanel();
+                } else {
+                    if (selectedUnit.isMoved && !selectedUnit.isActed) {
+                        selectedUnit.x = selectedUnit.originalX;
+                        selectedUnit.y = selectedUnit.originalY;
+                        selectedUnit.isMoved = false;
+                        addLog(`移動をキャンセルした。`);
+                        calculateReachableTiles(selectedUnit);
+                    }
+                    selectedUnit = null;
+                    if (clickedUnit && clickedUnit.team === 'player' && !clickedUnit.isActed) {
+                        selectedUnit = clickedUnit; calculateReachableTiles(clickedUnit); showStatusPanel(clickedUnit);
+                    } else { hideStatusPanel(); if(clickedUnit) showStatusPanel(clickedUnit); }
+                }
+            } else {
+                if (clickedUnit) {
+                    showStatusPanel(clickedUnit);
+                    if (clickedUnit.team === 'player' && !clickedUnit.isActed) {
+                        selectedUnit = clickedUnit; calculateReachableTiles(clickedUnit);
+                    }
+                } else { hideStatusPanel(); }
+            }
+            draw();
+        });
+
+        function checkTurnEvents() {
+            const chapter = gameChapters[currentChapterIndex];
+            if (!chapter.events) return;
+
+            const event = chapter.events.find(e => e.turn === turnCount && !e.triggered);
+            if (event) {
+                event.triggered = true;
+                
+                if (event.dialogues && event.dialogues.length > 0) {
+                    startDialogue(event.dialogues, () => {
+                        spawnReinforcements(event.reinforcements);
+                    });
+                } else {
+                    spawnReinforcements(event.reinforcements);
+                }
+            }
+        }
+
+        function spawnReinforcements(reinforcements) {
+            if (!reinforcements) {
+                gameState = 'playing'; draw(); return;
+            }
+
+            reinforcements.forEach(r => {
+                let safePos = getSafeTile(r.x, r.y, { jobClass: r.unitData.job });
+                let newUnit = new Unit(r.unitData.id || "reinforce", r.unitData.name, safePos.x, safePos.y, r.team, r.unitData.weapon, r.team === 'player' ? '#5555ff' : '#ff5555', r.unitData.job, r.unitData.stats, r.unitData.initLevel || 1);
+                
+                if (r.team === 'player') {
+                    const existing = playerParty.find(p => p.id === r.unitData.id);
+                    if (!existing) {
+                        playerParty.push(newUnit);
+                        addLog(`<span style="color:#00ffff">${newUnit.name}が援軍として駆けつけた！</span>`);
+                        units.push(newUnit);
+                    } else if (!existing.isDead) {
+                        existing.x = safePos.x; existing.y = safePos.y; existing.hp = existing.maxHp;
+                        units.push(existing);
+                        addLog(`<span style="color:#00ffff">${existing.name}が援軍として駆けつけた！</span>`);
+                    }
+                } else {
+                    addLog(`<span style="color:#ff5555">敵の増援が現れた！</span>`);
+                    units.push(newUnit);
+                }
+            });
+            
+            gameState = 'playing';
+            draw();
+        }
+
+        function applyFortressHealing(team) {
+            let healed = false;
+            units.forEach(u => {
+                if (u.team === team && u.hp < u.maxHp) {
+                    const terrain = mapData[u.y][u.x];
+                    if (terrain.name === "砦") {
+                        const healAmount = Math.max(1, Math.floor(u.maxHp * 0.2));
+                        u.hp = Math.min(u.maxHp, u.hp + healAmount);
+                        addLog(`<span style="color:#0f0">${u.name}は砦の効果でHPが ${healAmount} 回復した。</span>`);
+                        healed = true;
+                    }
+                }
+            });
+            if (healed) draw();
+        }
+
+        function endTurn() {
+            if (gameState !== 'playing') return;
+            hideStatusPanel();
+            
+            if (currentTurn === 'player') {
+                currentTurn = 'enemy'; 
+                updateTurnDisplay();
+                selectedUnit = null; draw(); 
+                
+                applyFortressHealing('enemy');
+                
+                setTimeout(enemyAI, 600);
+            } else {
+                currentTurn = 'player';
+                turnCount++;
+                updateTurnDisplay();
+                units.forEach(u => { u.isMoved = false; u.isActed = false; }); 
+                draw();
+                
+                applyFortressHealing('player');
+                
+                checkTurnEvents();
+            }
+        }
+
+        function enemyAI() {
+            if (gameState !== 'playing') return;
+
+            const eUnit = units.find(u => u.team === 'enemy' && !u.isActed);
+            if (!eUnit) { 
+                endTurn(); return; 
+            }
+
+            calculateReachableTiles(eUnit);
+
+            let target = null; let minDist = 999;
+            units.filter(u => u.team === 'player').forEach(p => {
+                const dist = Math.abs(eUnit.x - p.x) + Math.abs(eUnit.y - p.y);
+                if (dist < minDist) { minDist = dist; target = p; }
+            });
+
+            if (target) {
+                const [minR, maxR] = getWeaponRange(eUnit);
+                
+                // ボス以外の一般敵が残っているか判定
+                const hasMinions = units.some(u => u.team === 'enemy' && !u.isBoss);
+                
+                if (eUnit.isBoss && hasMinions) {
+                    const dist = Math.abs(eUnit.x - target.x) + Math.abs(eUnit.y - target.y);
+                    if (dist >= minR && dist <= maxR && hasLineOfSight(eUnit.x, eUnit.y, target.x, target.y)) {
+                         attemptCombat(eUnit, target, () => { setTimeout(enemyAI, 600); });
+                        return;
+                    }
+                    eUnit.isActed = true;
+                } else {
+                    let attackTile = null;
+                    const moveTiles = [...reachableTiles, {x: eUnit.x, y: eUnit.y}];
+                    for (let mt of moveTiles) {
+                        const dist = Math.abs(mt.x - target.x) + Math.abs(mt.y - target.y);
+                        // 敵も射線が通っている位置からしか攻撃しない
+                        if (dist >= minR && dist <= maxR && hasLineOfSight(mt.x, mt.y, target.x, target.y)) {
+                            attackTile = mt;
+                            break;
+                        }
+                    }
+
+                    if (attackTile) { 
+                        eUnit.x = attackTile.x; eUnit.y = attackTile.y;
+                        attemptCombat(eUnit, target, () => { setTimeout(enemyAI, 600); });
+                        return; 
+                    } else {
+                        let bestTile = null; let bestDist = 999;
+                        reachableTiles.forEach(rt => {
+                            const d = Math.abs(rt.x - target.x) + Math.abs(rt.y - target.y);
+                            if (d < bestDist) { bestDist = d; bestTile = rt; }
+                        });
+                        if (bestTile) { eUnit.x = bestTile.x; eUnit.y = bestTile.y; }
+                        eUnit.isActed = true;
+                    }
+                }
+            } else { eUnit.isActed = true; }
+            
+            setTimeout(enemyAI, 600);
+        }
+
+        Promise.all([
+            document.fonts ? document.fonts.ready : Promise.resolve(),
+            new Promise(resolve => preloadImages(resolve))
+        ]).then(() => { 
+            renderProfiles();
+            showScreen('title-screen'); 
+            currentBgm = 'op';
+        });
+    </script>
+</body>
+</html>
